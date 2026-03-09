@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Personalized book recommendation engine using advanced web technologies.">
+    <title>Smart Book Recommendations Pro</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --secondary: #8e44ad;
+            --accent: #ffd700;
+            --danger: #ff6b6b;
+            --success: #2ecc71;
+            --bg: #121212;
+            --card-bg: rgba(255, 255, 255, 0.1);
+            --text: #f5f5f5;
+            --glass: rgba(255, 255, 255, 0.1);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body.light-mode {
+            --bg: #f5f5f5;
+            --card-bg: rgba(255, 255, 255, 0.9);
+            --text: #111;
+            --glass: rgba(255, 255, 255, 0.9);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.8)),
+                        url('https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1600&q=80');
+            background-size: cover;
+            background-attachment: fixed;
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: background 0.5s ease, color 0.5s ease;
+        }
+
+        body.light-mode {
+            background: linear-gradient(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.7)),
+                        url('https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1600&q=80');
+        }
+
+        header {
+            padding: 1rem 5%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        body.light-mode header { background: rgba(255, 255, 255, 0.7); }
+        .logo { font-size: 1.5rem; font-weight: 800; color: var(--accent); text-transform: uppercase; }
+
+        .card {
+            max-width: 500px;
+            margin: 2rem auto;
+            padding: 2.5rem;
+            background: var(--card-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+        }
+
+        .wide-card { max-width: 1100px; }
+        h2 { margin-bottom: 1.5rem; text-align: center; }
+
+        .form-group { margin-bottom: 1.2rem; position: relative; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: 500; font-size: 0.9rem; }
+
+        input, select {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(0, 0, 0, 0.3);
+            color: white;
+            font-size: 1rem;
+        }
+
+        body.light-mode input, body.light-mode select {
+            background: white;
+            color: #111;
+            border: 1px solid #ccc;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            text-transform: uppercase;
+            transition: var(--transition);
+        }
+
+        .btn-primary { background: linear-gradient(45deg, var(--primary), var(--secondary)); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4); }
+        .btn-logout { width: auto; background: var(--danger); padding: 0.5rem 1rem; font-size: 0.8rem; color: white; }
+        .btn-link { background: none; color: var(--primary); text-decoration: underline; font-weight: normal; cursor: pointer; border: none; }
+
+        .book-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .book-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1.2rem;
+            border-radius: 12px;
+            border-top: 4px solid var(--secondary);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        body.light-mode .book-item { background: white; border: 1px solid #ddd; }
+
+        .rank-badge {
+            position: absolute; top: -10px; left: -10px;
+            background: var(--accent); color: black;
+            width: 32px; height: 32px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-weight: 800;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+
+        #otpModal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(8px);
+            display: none; justify-content: center; align-items: center; z-index: 1000;
+        }
+
+        #otpModal.active { display: flex; }
+
+        .modal-content {
+            background: var(--bg); padding: 2rem; border-radius: 20px;
+            border: 2px solid var(--primary); text-align: center; max-width: 400px; width: 90%;
+        }
+
+        .otp-display { font-size: 2.5rem; font-weight: 800; color: var(--accent); letter-spacing: 8px; margin: 1rem 0; }
+
+        .validation-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; font-size: 0.8rem; }
+        .valid-item.met { color: var(--success); font-weight: bold; }
+
+        .hidden { display: none !important; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        footer { background: rgba(0,0,0,0.8); padding: 2rem 5%; margin-top: 4rem; text-align: center; font-size: 0.9rem; }
+        body.light-mode footer { background: #f0f0f0; }
+    </style>
+</head>
+<body>
+
+<!-- OTP & Recovery Modal -->
+<div id="otpModal">
+    <div class="modal-content">
+        <h3 id="modalTitle">Security Verification</h3>
+        <p id="modalDesc">Your one-time code is:</p>
+        <div class="otp-display" id="otpDisplay">000000</div>
+        <div class="form-group">
+            <input type="text" id="modalOtpInput" placeholder="Enter code" style="text-align:center; letter-spacing: 4px;">
+        </div>
+        <button class="btn btn-primary" onclick="app.verifyOtpInModal()">Confirm & Continue</button>
+        <button class="btn btn-link" style="margin-top:10px; color:var(--danger)" onclick="document.getElementById('otpModal').classList.remove('active')">Cancel</button>
+    </div>
+</div>
+
+<header id="mainHeader" class="hidden">
+    <div class="logo">BookAI</div>
+    <div id="userInfo"></div>
+    <div style="display:flex;gap:10px">
+        <button class="btn btn-primary" style="width:auto;padding:0.5rem 1rem" onclick="app.toggleTheme()">🌙 Theme</button>
+        <button class="btn btn-logout" onclick="app.logout()">Logout</button>
+    </div>
+</header>
+
+<main>
+    <!-- AUTH SECTION -->
+    <section id="authPage" class="card">
+        <h2 id="authTitle">Sign In</h2>
+        <form id="authForm" onsubmit="app.handleAuth(event)">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="username" placeholder="Username" required>
+            </div>
+
+            <div id="regFields" class="hidden">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="email" placeholder="email@example.com">
+                </div>
+            </div>
+
+            <div class="form-group" id="passContainer">
+                <label id="passLabel">Password</label>
+                <input type="password" id="password" required oninput="app.validatePassword(this.value)">
+                
+                <div id="passValidation" class="validation-grid hidden">
+                    <div id="val-len" class="valid-item"><i>○</i> 8+ Chars</div>
+                    <div id="val-num" class="valid-item"><i>○</i> Number</div>
+                    <div id="val-cap" class="valid-item"><i>○</i> Capital</div>
+                    <div id="val-spec" class="valid-item"><i>○</i> Special</div>
+                </div>
+                
+                <div id="forgotPassLink" style="text-align:right; margin-top:5px;">
+                    <button type="button" class="btn btn-link" style="font-size:0.8rem" onclick="app.initPasswordRecovery()">Forgot Password?</button>
+                </div>
+            </div>
+
+            <div id="regFieldsMore" class="hidden">
+                <div class="form-group">
+                    <label>Confirm Password</label>
+                    <input type="password" id="confirmPassword">
+                </div>
+                <div style="text-align:center;margin-bottom:10px">
+                    <button type="button" class="btn btn-link" style="color:var(--success)" onclick="app.requestOtp()">Generate OTP</button>
+                </div>
+                <div class="form-group">
+                    <label>OTP Code</label>
+                    <input type="text" id="otp" readonly placeholder="Syncs from popup">
+                </div>
+            </div>
+
+            <button type="submit" id="submitBtn" class="btn btn-primary">Sign In</button>
+        </form>
+
+        <p style="margin-top:1.5rem;text-align:center">
+            <span id="toggleText">New reader?</span>
+            <button class="btn btn-link" onclick="app.toggleAuthMode()">Switch Mode</button>
+        </p>
+    </section>
+
+    <!-- RECOMMENDATION SECTION -->
+    <section id="selectionPage" class="card wide-card hidden">
+        <h2>Curate Your Top 5 Reads</h2>
+        <div class="book-grid" style="grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:0">
+            <div class="form-group">
+                <label>Genre / Topic</label>
+                <select id="topic">
+                    <option value="Science Fiction">Science Fiction</option>
+                    <option value="History">History</option>
+                    <option value="Philosophy">Philosophy</option>
+                    <option value="Technology">Technology</option>
+                    <option value="Mystery">Mystery</option>
+                    <option value="Fantasy">Fantasy</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Narrative Vibe</label>
+                <select id="vibe">
+                    <option value="Dark">Dark & Atmospheric</option>
+                    <option value="Hopeful">Hopeful & Inspiring</option>
+                    <option value="Complex">Complex & Intellectual</option>
+                    <option value="Thriller">Fast-Paced Thriller</option>
+                </select>
+            </div>
+        </div>
+        <button class="btn btn-primary" onclick="app.getRecommendations()">Get My Top 5 Recommendations</button>
+        
+        <div id="loading" class="hidden" style="text-align:center;margin-top:2rem">
+            <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">📖</div>
+            Consulting the archives...
+        </div>
+        
+        <div id="resultsGrid" class="book-grid"></div>
+    </section>
+</main>
+
+<footer>
+    &copy; 2024 Smart Book Recommendations Pro - Powered by Open Archives
+</footer>
+
+<script>
+const app = {
+    state: {
+        user: JSON.parse(localStorage.getItem('book_user_session')) || null,
+        userDB: JSON.parse(localStorage.getItem('mock_user_db')) || [
+            { username: 'admin', password: 'Password1!', email: 'admin@bookai.com' }
+        ],
+        isSignUpMode: false,
+        isRecoveryMode: false,
+        generatedOtp: null,
+        isPassValid: false,
+        fallbackLibrary: {
+            "Science Fiction": {
+                "Dark": [
+                    { title: "Neuromancer", author: "William Gibson", desc: "The definitive cyberpunk noir.", img: "https://covers.openlibrary.org/b/id/10416480-L.jpg" },
+                    { title: "Blindsight", author: "Peter Watts", desc: "A terrifying look at consciousness.", img: "https://covers.openlibrary.org/b/id/8348937-L.jpg" },
+                    { title: "Do Androids Dream of Electric Sheep?", author: "Philip K. Dick", desc: "Bounty hunter explores humanity.", img: "https://covers.openlibrary.org/b/id/8231901-L.jpg" },
+                    { title: "The Stars My Destination", author: "Alfred Bester", desc: "A tale of revenge across the solar system.", img: "https://covers.openlibrary.org/b/id/8233342-L.jpg" },
+                    { title: "Hyperion", author: "Dan Simmons", desc: "Pilgrims share stories on a dying world.", img: "https://covers.openlibrary.org/b/id/8235246-L.jpg" }
+                ],
+                "Hopeful": [
+                    { title: "Project Hail Mary", author: "Andy Weir", desc: "A lone astronaut saves humanity.", img: "https://covers.openlibrary.org/b/id/11174620-L.jpg" },
+                    { title: "The Long Way to a Small, Angry Planet", author: "Becky Chambers", desc: "Optimistic space travel.", img: "https://covers.openlibrary.org/b/id/12536830-L.jpg" },
+                    { title: "A Psalm for the Wild-Built", author: "Becky Chambers", desc: "A tea monk and a robot find peace.", img: "https://covers.openlibrary.org/b/id/12536831-L.jpg" },
+                    { title: "Contact", author: "Carl Sagan", desc: "A scientist discovers alien signals.", img: "https://covers.openlibrary.org/b/id/8234320-L.jpg" },
+                    { title: "Foundation", author: "Isaac Asimov", desc: "Plan to save knowledge from a collapsing empire.", img: "https://covers.openlibrary.org/b/id/8225211-L.jpg" }
+                ]
+            },
+            "History": {
+                "Dark": [
+                    { title: "The Rise and Fall of the Third Reich", author: "William L. Shirer", desc: "A detailed account of the dark era.", img: "https://covers.openlibrary.org/b/id/8282302-L.jpg" },
+                    { title: "The Gulag Archipelago", author: "Aleksandr Solzhenitsyn", desc: "Shattering look at Soviet prisons.", img: "https://covers.openlibrary.org/b/id/8231999-L.jpg" },
+                    { title: "Killers of the Flower Moon", author: "David Grann", desc: "A true crime saga of greed and murder.", img: "https://covers.openlibrary.org/b/id/8254245-L.jpg" },
+                    { title: "The Rape of Nanking", author: "Iris Chang", desc: "A tragic forgotten holocaust.", img: "https://covers.openlibrary.org/b/id/8235671-L.jpg" },
+                    { title: "Bury My Heart at Wounded Knee", author: "Dee Brown", desc: "Native American perspective on history.", img: "https://covers.openlibrary.org/b/id/8232901-L.jpg" }
+                ]
+            },
+            "Default": [
+                { title: "Sapiens", author: "Yuval Noah Harari", desc: "Human history summarized.", img: "https://covers.openlibrary.org/b/id/12015555-L.jpg" },
+                { title: "The Great Gatsby", author: "F. Scott Fitzgerald", desc: "Ambition and disillusionment.", img: "https://covers.openlibrary.org/b/id/12128912-L.jpg" },
+                { title: "1984", author: "George Orwell", desc: "Dystopian warning.", img: "https://covers.openlibrary.org/b/id/12675914-L.jpg" },
+                { title: "The Alchemist", author: "Paulo Coelho", desc: "Following your dreams.", img: "https://covers.openlibrary.org/b/id/12666504-L.jpg" },
+                { title: "Brave New World", author: "Aldous Huxley", desc: "Genetic conditioning future.", img: "https://covers.openlibrary.org/b/id/8232411-L.jpg" }
+            ]
+        }
+    },
+
+    init() {
+        this.checkAuth();
+        if (localStorage.getItem("theme_mode") === "light") document.body.classList.add("light-mode");
+    },
+
+    toggleTheme() {
+        document.body.classList.toggle("light-mode");
+        localStorage.setItem("theme_mode", document.body.classList.contains("light-mode") ? "light" : "dark");
+    },
+
+    showPage(pageId) {
+        document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+        document.getElementById(pageId).classList.remove('hidden');
+    },
+
+    toggleAuthMode() {
+        this.state.isSignUpMode = !this.state.isSignUpMode;
+        this.state.isRecoveryMode = false;
+        
+        document.getElementById('authTitle').innerText = this.state.isSignUpMode ? "Create Account" : "Sign In";
+        document.getElementById('submitBtn').innerText = this.state.isSignUpMode ? "Register Now" : "Sign In";
+        document.getElementById('regFields').classList.toggle('hidden', !this.state.isSignUpMode);
+        document.getElementById('regFieldsMore').classList.toggle('hidden', !this.state.isSignUpMode);
+        document.getElementById('passValidation').classList.toggle('hidden', !this.state.isSignUpMode);
+        document.getElementById('forgotPassLink').classList.toggle('hidden', this.state.isSignUpMode);
+        document.getElementById('passLabel').innerText = "Password";
+        
+        if (this.state.isSignUpMode) document.getElementById('submitBtn').disabled = true;
+        else document.getElementById('submitBtn').disabled = false;
+    },
+
+    initPasswordRecovery() {
+        const username = document.getElementById('username').value.trim();
+        if (!username) return alert("Please enter your username first.");
+        
+        const user = this.state.userDB.find(u => u.username === username);
+        if (!user) return alert("User not found.");
+
+        this.state.isRecoveryMode = true;
+        this.state.isSignUpMode = false;
+        
+        document.getElementById('authTitle').innerText = "Reset Password";
+        document.getElementById('passLabel').innerText = "New Password";
+        document.getElementById('submitBtn').innerText = "Save New Password";
+        document.getElementById('regFieldsMore').classList.remove('hidden');
+        document.getElementById('passValidation').classList.remove('hidden');
+        document.getElementById('forgotPassLink').classList.add('hidden');
+        document.getElementById('submitBtn').disabled = true;
+    },
+
+    validatePassword(val) {
+        if (!this.state.isSignUpMode && !this.state.isRecoveryMode) return;
+        const rules = { len: val.length >= 8, num: /[0-9]/.test(val), cap: /[A-Z]/.test(val), spec: /[^A-Za-z0-9]/.test(val) };
+        Object.keys(rules).forEach(k => {
+            const el = document.getElementById('val-' + k);
+            el.classList.toggle('met', rules[k]);
+            el.querySelector('i').innerText = rules[k] ? '✓' : '○';
+        });
+        this.state.isPassValid = Object.values(rules).every(v => v);
+        document.getElementById('submitBtn').disabled = !this.state.isPassValid;
+    },
+
+    requestOtp() {
+        this.state.generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
+        document.getElementById('otpDisplay').innerText = this.state.generatedOtp;
+        document.getElementById('modalTitle').innerText = this.state.isRecoveryMode ? "Identity Recovery" : "Security Verification";
+        document.getElementById('otpModal').classList.add('active');
+    },
+
+    verifyOtpInModal() {
+        if (document.getElementById('modalOtpInput').value === this.state.generatedOtp) {
+            document.getElementById('otp').value = this.state.generatedOtp;
+            document.getElementById('otpModal').classList.remove('active');
+        } else {
+            alert("Invalid Code");
+        }
+    },
+
+    handleAuth(e) {
+        e.preventDefault();
+        const user = document.getElementById('username').value.trim();
+        const pass = document.getElementById('password').value;
+        const otpProvided = document.getElementById('otp').value;
+
+        if (this.state.isRecoveryMode) {
+            if (otpProvided !== this.state.generatedOtp) return alert("Please verify OTP first");
+            const index = this.state.userDB.findIndex(u => u.username === user);
+            this.state.userDB[index].password = pass;
+            localStorage.setItem('mock_user_db', JSON.stringify(this.state.userDB));
+            alert("Password updated successfully! Please sign in.");
+            this.toggleAuthMode();
+            return;
+        }
+
+        if (this.state.isSignUpMode) {
+            if (otpProvided !== this.state.generatedOtp) return alert("Please verify OTP first");
+            if (this.state.userDB.find(u => u.username === user)) return alert("User exists");
+            const newUser = { username: user, password: pass };
+            this.state.userDB.push(newUser);
+            localStorage.setItem('mock_user_db', JSON.stringify(this.state.userDB));
+            this.login(newUser);
+        } else {
+            const found = this.state.userDB.find(u => u.username === user && u.password === pass);
+            if (found) this.login(found); else alert("Invalid credentials");
+        }
+    },
+
+    login(user) {
+        this.state.user = user;
+        localStorage.setItem('book_user_session', JSON.stringify(user));
+        this.checkAuth();
+    },
+
+    checkAuth() {
+        if (this.state.user) {
+            this.showPage('selectionPage');
+            document.getElementById('mainHeader').classList.remove('hidden');
+            document.getElementById('userInfo').innerText = `Hello, ${this.state.user.username}`;
+        } else {
+            this.showPage('authPage');
+        }
+    },
+
+    logout() {
+        localStorage.removeItem('book_user_session');
+        location.reload();
+    },
+
+    async getRecommendations() {
+        const topic = document.getElementById("topic").value;
+        const vibe = document.getElementById("vibe").value;
+        const results = document.getElementById("resultsGrid");
+        const loading = document.getElementById("loading");
+
+        results.innerHTML = "";
+        loading.classList.remove("hidden");
+
+        const query = `${topic} ${vibe} books`;
+        
+        try {
+            const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=5`);
+            const data = await res.json();
+            
+            loading.classList.add("hidden");
+            
+            if (data.items && data.items.length >= 3) {
+                this.renderBooks(data.items.map(b => ({
+                    title: b.volumeInfo.title,
+                    author: b.volumeInfo.authors?.join(', ') || 'Unknown',
+                    desc: b.volumeInfo.description || 'A hand-picked selection for your mood.',
+                    img: b.volumeInfo.imageLinks?.thumbnail || 'https://via.placeholder.com/150x200?text=No+Cover'
+                })));
+            } else {
+                this.useFallback(topic, vibe);
+            }
+        } catch (err) {
+            loading.classList.add("hidden");
+            this.useFallback(topic, vibe);
+        }
+    },
+
+    useFallback(topic, vibe) {
+        let books = [];
+        if (this.state.fallbackLibrary[topic] && this.state.fallbackLibrary[topic][vibe]) {
+            books = this.state.fallbackLibrary[topic][vibe];
+        } else {
+            books = this.state.fallbackLibrary["Default"];
+        }
+        this.renderBooks(books);
+    },
+
+    renderBooks(books) {
+        const results = document.getElementById("resultsGrid");
+        results.innerHTML = "";
+        // Strictly Top 5
+        books.slice(0, 5).forEach((book, i) => {
+            const el = document.createElement('div');
+            el.className = 'book-item';
+            el.innerHTML = `
+                <div class="rank-badge">#${i+1}</div>
+                <img src="${book.img}" style="width:100%; height:200px; object-fit:cover; border-radius:8px; margin-bottom:1rem; box-shadow: 0 4px 8px rgba(0,0,0,0.2)">
+                <h3 style="color:var(--accent); font-size:1rem; line-height:1.2; margin-bottom:0.4rem;">${book.title}</h3>
+                <p style="font-size:0.8rem; margin-bottom:0.4rem; font-weight:600;">${book.author}</p>
+                <p style="font-size:0.75rem; opacity:0.8; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;">${book.desc}</p>
+            `;
+            results.appendChild(el);
+        });
+    }
+};
+
+window.onload = () => app.init();
+</script>
+</body>
+</html>
